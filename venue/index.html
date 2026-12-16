@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>光復國小 場地借用</title>
+<meta name="description" content="臺北市信義區光復國民小學 校園場地借用與即時空況">
+<meta name="theme-color" content="#0f7b8a">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="光復借場地">
+<style>
+:root{--brand:#0f7b8a;--brand-2:#18a2a0;--ink:#1a2230;--ink-3:#818da4;--line:#dde3ee}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:#f2f5fa;color:var(--ink);display:grid;place-items:center;
+  min-height:100svh;padding:24px calc(16px + env(safe-area-inset-left)) 24px;
+  text-align:center
+}
+.box{max-width:340px;width:100%}
+.logo{width:120px;height:120px;display:block;margin:0 auto 18px;filter:drop-shadow(0 6px 16px rgba(15,123,138,.18))}
+p.pre{margin:0 0 2px;font-size:13px;color:var(--ink-3);letter-spacing:2px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:4px;text-indent:4px;font-weight:900;color:var(--brand)}
+p.sub{margin:0;font-size:13.5px;color:var(--ink-3);letter-spacing:.5px}
+.bar{height:4px;border-radius:2px;margin:18px auto;max-width:180px;
+  background:linear-gradient(90deg,#18a2a0 0 70%,#f7a623 70% 100%)}
+a.go{display:block;margin:0 auto;padding:14px 20px;border-radius:12px;text-decoration:none;
+  background:linear-gradient(140deg,var(--brand-2),var(--brand));color:#fff;font-weight:700;
+  font-size:16px;box-shadow:0 3px 12px rgba(15,123,138,.28)}
+a.go:active{opacity:.85}
+.status{margin-top:14px;font-size:13px;color:var(--ink-3);min-height:20px}
+.how{margin:10px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.7}
+.how a{color:var(--brand-2)}
+.tip{margin-top:26px;font-size:12.5px;color:var(--ink-3);line-height:1.8;
+  border-top:1px solid var(--line);padding-top:16px;text-align:left}
+.tip b{color:var(--ink)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);
+  border-top-color:var(--brand);border-radius:50%;animation:s .8s linear infinite;
+  vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="box">
+  <img class="logo" src="./icon-512.png" alt="場地借用圖示" style="border-radius:26px">
+  <p class="pre">光復國小・學務處</p>
+  <h1>場地借用</h1>
+  <p class="sub">查即時空況・線上申請借用</p>
+  <div class="bar"></div>
+
+  <a class="go" id="go" href="#">用學校帳號登入，開啟系統</a>
+  <p class="how">會先請你選擇 <b>@kfps.tp.edu.tw</b> 學校帳號；<br>沒有看到自己的帳號，請按「使用其他帳戶」登入。<br>
+    <a id="direct" href="#">已登入學校帳號？直接開啟</a></p>
+  <div class="status" id="status"><span class="spin"></span>正在開啟…</div>
+
+  <div class="tip" id="tip" hidden>
+    <b>把它加到主畫面</b><br>
+    iPhone：Safari 下方「分享」→ 加入主畫面<br>
+    Android：Chrome 右上「⋮」→ 安裝應用程式／加到主畫面<br>
+    <span style="font-size:12px">（之前直接把系統網頁加到主畫面的，請先刪掉舊的，再從這一頁加一次，圖示才會出現）</span>
+  </div>
+</div>
+
+<script>
+/* 體育場地控管系統網址；?v=borrow＝一打開就在「借場地」分頁（能編輯的人會停在即時空況）。改網址只要改這一行。 */
+const APP_URL = 'https://script.google.com/a/macros/kfps.tp.edu.tw/s/AKfycbx4odrdL3ZSCcRVNBlnLMauK_TqQZMa3Qa2OMzAJA7Hvk7BNiXG5YiRzEdjjA1tLIqtzA/exec?v=borrow';
+/* 系統只開放學校網域帳號：瀏覽器只登入個人 Gmail 時，直接開 APP_URL 會被 Google 擋下。
+   所以先經過 Google 帳戶選擇頁（hd＝只列學校網域的帳號，也可「使用其他帳戶」登入），選好後自動回到系統。 */
+const LOGIN_URL = 'https://accounts.google.com/AccountChooser?hd=kfps.tp.edu.tw&continue=' + encodeURIComponent(APP_URL);
+
+document.getElementById('go').href = LOGIN_URL;
+document.getElementById('direct').href = APP_URL;
+
+const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+                   window.navigator.standalone === true;
+
+// 已加到主畫面（獨立視窗）才自動跳轉；在瀏覽器裡瀏覽時停在這頁，方便使用者加到主畫面
+const statusEl = document.getElementById('status');
+/* 轉圈只在剛開啟的一兩秒顯示；沒跳過去（或從系統返回這頁）就改成提示按按鈕 */
+function idle() { statusEl.textContent = '沒有自動開啟的話，請按上方「開啟系統」'; }
+if (standalone) {
+  setTimeout(() => location.replace(LOGIN_URL), 300);
+  setTimeout(idle, 2500);
+  window.addEventListener('pageshow', e => { if (e.persisted) idle(); });
+} else {
+  statusEl.textContent = '';
+  document.getElementById('tip').hidden = false;
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

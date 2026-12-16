@@ -38,6 +38,7 @@
 | --- | --- | --- |
 | `xt/` | 巡堂觀課系統的主畫面捷徑（跳板頁），自有 SW，快取前綴 `xt-launch-` | 原始碼位置：**待確認** |
 | `sport/` | 運動專長檢核的主畫面捷徑，自有 SW，快取前綴 `sport-launch-` | 圖示素材在 `code/運動專長檢核/素材/`；見 `sport/README.md` |
+| `venue/` | 體育場地控管「借場地」的主畫面捷徑，自有 SW，快取前綴 `venue-launch-`（2026-12 新增） | 圖示產生程式在 `code/場地控管/借場地入口/make_icon.py`；見 `venue/README.md` |
 | `incident/` | 校園事件流程檢核系統（單檔 React，unpkg CDN + SRI），無 SW | 原始開發資料夾 `code/校園事件流程檢核系統/`，改版後複製過來 |
 
 ## 3. 指令
@@ -64,7 +65,7 @@
 3. 連結一律 `target="_blank" rel="noopener"`，**絕不用 iframe 內嵌**。
 4. 可點擊元素最小 48px 高、`env(safe-area-inset-*)`、系統字體含 "PingFang TC" / "Noto Sans TC"、深色模式、按下回饋。
 5. **改了 `index.html` 內容就必須把 `sw.js` 的 `VERSION` 加一**（2026-09 事故：沒加版本，手機斷一次網路就卡在舊清單）。`tools/check.py` 會檢查。
-6. SW 只能處理 `isPortalPath()` 允許的入口檔案，**不得攔截** `xt/`、`sport/`、`incident/`；activate 只能刪 `sa-hub-` 開頭的快取（2026-10 事故：攔截範圍過大，`/sa-hub/sport` 變錯誤頁）。
+6. SW 只能處理 `isPortalPath()` 允許的入口檔案，**不得攔截** `xt/`、`sport/`、`venue/`、`incident/`；activate 只能刪 `sa-hub-` 開頭的快取（2026-10 事故：攔截範圍過大，`/sa-hub/sport` 變錯誤頁）。
 7. localStorage key `sa-hub-favorites`、`sa-hub-install-dismissed` 不得改名。
 8. 頁尾提示文字「若出現『你沒有存取權』，請在 Google 頁面右上角切換為校內帳號（@kfps.tp.edu.tw）。」保留。
 9. 不任意變更介面風格與操作習慣。
@@ -98,7 +99,7 @@
 - **commit、push、部署**：使用者明確說要部署（例如「部署上線」）才做。
   例外：使用者要求「加入／修改某個查詢系統」時，依過去往例視為同意改完即部署，但仍要先跑 `check.py`。
 - 新增、移除 `SITES` 項目，改分類、名稱、備註：照使用者指示；分類歸屬有疑問時可先自行判斷並在回報中說明。
-- 修改 `xt/`、`sport/`、`incident/`：先問。
+- 修改 `xt/`、`sport/`、`venue/`、`incident/`：先問。
 - 刪除檔案、改 GitHub 設定（Pages、權限）、更換權杖：先問。
 
 ### 原則
