@@ -4,9 +4,11 @@
      否則手機只要有一次抓不到網路，就會回退到舊版本的快取並一直卡著。
      activate 時會自動清掉所有舊版本的快取。
      改完可跑 python3 tools/check.py，它會檢查這條規則。 */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = 'sa-hub-' + VERSION;
-const NAV_TIMEOUT = 1000;   // 毫秒
+// 開頁面最多等網路這麼久，之後先用快取開。可以設很短，因為：每次改 index.html 都會加 VERSION（check.py 會擋），
+// 新版 SW 安裝時就用 no-cache 抓好最新的 index.html 存進快取，接手後頁面還會自動重新載入一次。
+const NAV_TIMEOUT = 300;   // 毫秒（12-29：1 秒在手機上仍有感）
 
 // app shell：相對路徑，才能在 GitHub Pages 子路徑下正常運作
 const ASSETS = [
