@@ -82,6 +82,11 @@ function fetch(u, init) {
   return fetchImpl(url, init);
 }
 
+// 計時器樁：預設不會自己觸發，測試裡用 runTimers() 模擬「時間到了」
+var timers = [];
+function setTimeout(fn, ms) { timers.push({fn: fn, ms: ms}); return timers.length; }
+function runTimers() { var t = timers; timers = []; t.forEach(function (x) { x.fn(); }); }
+
 /* ---------- 載入真正的 sw.js ---------- */
 load('sw.js');
 
@@ -183,6 +188,26 @@ function offline() { fetchImpl = function () { return Promise.reject(new Error('
   offline();
   r = await fire(DIR + 'icons/not-cached.png').responded;
   ok(r && r.kind === 'error', '離線找不到的圖片應回 Response.error 而非首頁');
+
+  // 網路很慢：時間到先用快取開，網路回來後背景更新快取
+  var later; online();
+  fetchImpl = function (url) { return new Promise(function (ok) { later = function () { ok(new Res(200, {body: 'net2:' + url})); }; }); };
+  timers = []; putLog = [];
+  var ev = fire(DIR, 'navigate');
+  ok(timers.length === 1 && timers[0].ms === NAV_TIMEOUT, '開頁面應設定 NAV_TIMEOUT 計時器');
+  ok(NAV_TIMEOUT <= 1500, 'NAV_TIMEOUT 不應超過 1.5 秒');
+  ok(!!ev.waited, '應用 waitUntil 讓背景更新跑完');
+  runTimers(); r = await ev.responded;
+  ok(r && r.body === 'net:' + DIR, '網路太慢時應先回傳快取的版本');
+  later(); await ev.waited; await flush();
+  ok(putLog.indexOf(DIR) !== -1, '網路回來後應在背景更新快取');
+  r = await (function () { offline(); return fire(DIR, 'navigate').responded; })();
+  ok(r && r.body === 'net2:' + DIR, '下次開（離線）應拿到背景更新後的新版本');
+
+  // 網路很快：計時器到了也不影響（已經用網路版）
+  online(); timers = [];
+  ev = fire(DIR, 'navigate'); r = await ev.responded; runTimers(); await flush();
+  ok(r && r.body === 'net:' + DIR, '網路在時限內回來應用網路版');
 
   // activate：只清自己的舊版本
   // 舊版本名稱刻意取一個不可能跟目前 VERSION 撞名的

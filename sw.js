@@ -4,8 +4,9 @@
      否則手機只要有一次抓不到網路，就會回退到舊版本的快取並一直卡著。
      activate 時會自動清掉所有舊版本的快取。
      改完可跑 python3 tools/check.py，它會檢查這條規則。 */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'sa-hub-' + VERSION;
+const NAV_TIMEOUT = 1000;   // 毫秒
 
 // app shell：相對路徑，才能在 GitHub Pages 子路徑下正常運作
 const ASSETS = [
@@ -75,28 +76,36 @@ self.addEventListener('fetch', event => {
 
   // 開啟頁面時一律向伺服器重新驗證（no-cache：內容沒變只回 304，省流量），
   // 避免拿到 GitHub Pages 那份 max-age 還沒過期的舊 HTML（清單就寫在 HTML 裡）
-  const network = isNav ? fetch(req.url, { cache: 'no-cache' }) : fetch(req);
+  const network = (isNav ? fetch(req.url, { cache: 'no-cache' }) : fetch(req))
+    .then(res => {
+      // 導覽請求不能直接回傳「已轉址」的回應，否則瀏覽器會顯示錯誤頁
+      if (isNav && res.redirected) return Response.redirect(res.url, 302);
 
-  event.respondWith(
-    network
-      .then(res => {
-        // 導覽請求不能直接回傳「已轉址」的回應，否則瀏覽器會顯示錯誤頁
-        if (isNav && res.redirected) return Response.redirect(res.url, 302);
+      if (res.ok) {
+        const copy = res.clone();
+        return caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {}).then(() => res);
+      }
+      // 404 等錯誤不寫進快取，免得蓋掉好的版本；
+      // 伺服器暫時故障（5xx）時，頁面改用快取，至少還打得開
+      if (isNav && res.status >= 500) {
+        return fromCache(req, isNav).then(hit => hit || res);
+      }
+      return res;
+    });
 
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {});
-          return res;
-        }
-        // 404 等錯誤不寫進快取，免得蓋掉好的版本；
-        // 伺服器暫時故障（5xx）時，頁面改用快取，至少還打得開
-        if (isNav && res.status >= 500) {
-          return fromCache(req, isNav).then(hit => hit || res);
-        }
-        return res;
-      })
-      .catch(() =>
-        fromCache(req, isNav).then(hit => hit || Response.error())
-      )
-  );
+  if (!isNav) {
+    event.respondWith(network.catch(() => fromCache(req, false).then(hit => hit || Response.error())));
+    return;
+  }
+
+  // 開頁面：網路在 NAV_TIMEOUT 內回來就用最新版；超過就先用快取的版本開，
+  // 網路請求照樣跑完、在背景把快取更新好（2026-12 實測：每次都等網路，冷啟動要 1.7～3.2 秒）。
+  // 清單有改時 VERSION 會加一，新版 SW 接手後 index.html 會自動重新載入一次，不會卡在舊清單。
+  event.waitUntil(network.catch(() => {}));
+  event.respondWith(new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    network.then(finish, () => fromCache(req, true).then(hit => finish(hit || Response.error())));
+    setTimeout(() => { if (!done) fromCache(req, true).then(finish); }, NAV_TIMEOUT);
+  }));
 });

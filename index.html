@@ -38,6 +38,8 @@
    刪除項目就整組 { ... } 刪掉即可。修改後存檔、推上 GitHub 就會更新。
    ======================================================================= */
 const SITES = [
+  { id: 'plan',      name: '計劃追蹤',     category: '行政',     note: '需登入校內 Google 帳號',
+    url: 'https://script.google.com/a/macros/kfps.tp.edu.tw/s/AKfycbx7wCyy8fFcDnZW4roy5EFye2WrO-fL7H54KDrAQroP9SAppdrDz_v0w1wi3lbdcEgSOw/exec' },
   { id: 'roster',    name: '學生名冊查詢', category: '學生資料', note: '需登入校內 Google 帳號',
     url: 'https://script.google.com/a/macros/kfps.tp.edu.tw/s/AKfycbxhNpnrLIEacNt6k6QhR9PaToegED1hOw4DG9Op018Nj9mVDnpD4q5wgjGE_HA-rTJt/exec' },
   { id: 'timetable', name: '課表查詢',     category: '課務',     note: '',
@@ -54,8 +56,6 @@ const SITES = [
     url: 'https://kfsa00-dot.github.io/pinde/' },
   { id: 'incident',  name: '校園事件流程檢核', category: '校安事件', note: '資料只存在本機瀏覽器',
     url: 'https://kfsa00-dot.github.io/sa-hub/incident/' },
-  { id: 'plan',      name: '計劃追蹤',     category: '行政',     note: '需登入校內 Google 帳號',
-    url: 'https://script.google.com/a/macros/kfps.tp.edu.tw/s/AKfycbx7wCyy8fFcDnZW4roy5EFye2WrO-fL7H54KDrAQroP9SAppdrDz_v0w1wi3lbdcEgSOw/exec' },
 ];
 </script>
 
@@ -544,6 +544,12 @@ footer{
   /* ---------- Service Worker（相對路徑，支援 GitHub Pages 子路徑） ---------- */
   if('serviceWorker' in navigator){
     window.addEventListener('load', function(){
+      // 已經有舊版 SW 在管這頁時，新版接手（清單有更新）就重新載入一次，拿到新清單。
+      // 第一次安裝不會觸發（原本沒有 controller）。
+      var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function(){
+        if(hadController && !reloaded){ reloaded = true; location.reload(); }
+      });
       navigator.serviceWorker.register('./sw.js', { scope: './' })
         .catch(function(err){ console.log('SW 註冊失敗：', err); });
     });
